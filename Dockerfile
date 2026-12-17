@@ -9,7 +9,9 @@ RUN git clone https://github.com/douglascrockford/JSMin /tmp/jsmin && \
     gcc /tmp/jsmin/jsmin.c -o /usr/bin/jsmin && \
     rm -rf /tmp/jsmin
 
-FROM php:8.3-fpm-alpine AS development
+FROM php:8.3-fpm-alpine@sha256:3c1e29896e94d800ede0a373c9aa274c310f53eacf728dfa16be73ce6dcca826 AS php-base
+
+FROM php-base AS development
 
 # add other deps for dev here
 RUN apk add --no-cache \
@@ -46,7 +48,7 @@ ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 EXPOSE 9000
 CMD ["php-fpm", "-F"]
 
-FROM php:8.3-fpm-alpine AS prod-builder
+FROM php-base AS prod-builder
 
 RUN apk add --no-cache bash
 
@@ -60,7 +62,7 @@ COPY ./composer.lock .
 
 RUN composer install --no-interaction --no-dev
 
-FROM php:8.3-fpm-alpine AS ci
+FROM php-base AS ci
 
 RUN apk add --no-cache \
     libzip-dev \
@@ -82,7 +84,7 @@ ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 EXPOSE 9000
 CMD ["php-fpm", "-F"]
 
-FROM php:8.3-fpm-alpine AS production
+FROM php-base AS production
 
 RUN apk add --no-cache \
     libzip-dev \
